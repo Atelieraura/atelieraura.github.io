@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<defs><radialGradient id="glow" cx="0.74" cy="0.4" r="0.55"><stop offset="0" stop-color="#F4FBFF"/><stop offset="0.35" stop-color="#94BCD8" stop-opacity="0.55"/><stop offset="1" stop-color="#E6E3DA" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="630" fill="#E6E3DA"/>
+<rect width="1200" height="630" fill="url(#glow)"/>
+<g transform="translate(690 40) scale(4.2)"><g fill="none" stroke="#08090B" stroke-width="1.6" stroke-linecap="butt" stroke-linejoin="miter"><path d="M10 108 L60 8 L110 108" stroke-opacity="0.95"/><path d="M27 108 L60 42 L93 108" stroke-opacity="0.62"/><path d="M44 108 L60 76 L76 108" stroke-opacity="0.34"/><path d="M23.5 82 Q60 50 96.5 82" stroke-opacity="0.8"/><path d="M35.5 92 Q60 70 84.5 92" stroke-opacity="0.48"/></g><circle cx="60" cy="76" r="4.800000000000001" fill="#5D7F9A"/></g>
+<path d="M 0 20 L 9 0 L 18 20 M 4.6 12.6 Q 9 9.4 13.4 12.6 M 25.5 1 H 39.5 M 32.5 1 V 20 M 59 1 H 48 V 19 H 59 M 48 10 H 57 M 67.5 0 V 19 H 78.5 M 87 0 V 20 M 107.5 1 H 96.5 V 19 H 107.5 M 96.5 10 H 105.5 M 116 20 V 1 H 123 A 5 5 0 0 1 123 11 H 116 M 122.5 11 L 128.5 20 M 151.5 20 L 160.5 0 L 169.5 20 M 156.1 12.6 Q 160.5 9.4 164.9 12.6 M 178 1 V 13 A 6.5 6.5 0 0 0 191 13 V 1 M 200.5 20 V 1 H 207.5 A 5 5 0 0 1 207.5 11 H 200.5 M 207 11 L 213 20 M 221 20 L 230 0 L 239 20 M 225.6 12.6 Q 230 9.4 234.4 12.6" transform="translate(80 84) scale(1.1)" fill="none" stroke="#08090B" stroke-width="1.5"/>
+<text x="80" y="392" fill="#08090B" font-family="'Cormorant Garamond', Georgia, serif" font-weight="300" font-size="118" letter-spacing="-3">Brands, set in</text>
+<text x="80" y="508" fill="#4A6A84" font-family="'Cormorant Garamond', Georgia, serif" font-weight="300" font-style="italic" font-size="118" letter-spacing="-3">motion.</text>
+<text x="80" y="574" fill="#586065" font-family="'JetBrains Mono', monospace" font-size="20" letter-spacing="6">MOTION GRAPHICS AND VIDEO STUDIO</text>
+</svg>
