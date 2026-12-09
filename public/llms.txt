@@ -1,0 +1,15 @@
+# Atelier Aura
+
+> Atelier Aura is a motion graphics and video studio. It designs, animates and codes brand films, explainers, logo animation, title sequences, social video and interactive web experiences.
+
+## Site
+- [Home](https://atelieraura.github.io/): services, live generative studies, process, FAQ. A single page installable web app.
+
+## Work
+- [Phosphene, moving image reel](https://hassanireza.github.io/phosphene/)
+- [Portfolio, design and development](https://hassanireza.github.io/portfolio)
+
+## Elsewhere
+- [LinkedIn](https://www.linkedin.com/company/atelieraura/)
+- [Instagram, @atelieraurastudio](https://www.instagram.com/atelieraurastudio)
+- [GitHub](https://github.com/Atelieraura)
