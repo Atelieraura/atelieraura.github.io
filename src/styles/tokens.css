@@ -1,0 +1,100 @@
+/*
+  Atelier Aura design tokens.
+
+  Built on the Abyssal Liturgy system: near-monochrome blue-gray, Bone highlights,
+  hairline borders, one light source per surface, slow critically damped motion.
+  This site uses the light mode: a Bone ground with Void ink, and Void as the
+  inverse surface. Backgrounds are only ever Void, Charcoal or Bone.
+*/
+:root {
+  /* Abyssal Liturgy palette */
+  --void: #08090b;
+  --charcoal: #0d1013;
+  --deep-charcoal: #12161a;
+  --bone: #e6e3da;
+  --fog: #9aa3a8;
+  --ash: #7f8589;
+  --silver: #7c8891;
+  --silver-bright: #c9cfd2;
+
+  /* The one cold light */
+  --diamond-deep: #5d7f9a;
+  --diamond: #94bcd8;
+  --diamond-light: #cfe6f5;
+  --diamond-peak: #f4fbff;
+
+  /* Dispersion, glints only, never a fill, never text */
+  --fire-cyan: #6ee8ff;
+  --fire-violet: #b096ff;
+  --fire-rose: #ff96d6;
+  --fire-amber: #ffd68c;
+
+  /* Light mode derivatives of Bone, used for layered paper surfaces */
+  --bone-2: #dcd9cf;
+  --bone-3: #d0cdc2;
+  --ink-2: #3f474c;
+  --ink-3: #586065;
+  --diamond-ink: #4a6a84;
+
+  /* Semantic, light mode by default */
+  --bg: var(--bone);
+  --bg-2: var(--bone-2);
+  --bg-3: var(--bone-3);
+  --fg: var(--void);
+  --fg-2: var(--ink-2);
+  --fg-3: var(--ink-3);
+  --hairline: rgba(8, 9, 11, 0.14);
+  --hairline-strong: rgba(8, 9, 11, 0.32);
+  --accent-word: var(--diamond-ink);
+  --surface: rgba(8, 9, 11, 0.035);
+
+  /* Type */
+  --font-display: "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
+  --font-body: "Jost", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Space, doubling scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 80px;
+  --space-8: 120px;
+
+  /* Shape: square or near square */
+  --radius: 2px;
+
+  /* Layout */
+  --wrap: 1200px;
+  --gutter: clamp(20px, 5vw, 56px);
+  --bar-h: 56px;
+  --tab-h: 62px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Motion, a whisper */
+  --ease-liturgy: cubic-bezier(0.16, 0.4, 0.15, 1);
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Inverse surfaces: Void ground, Bone ink. */
+.theme-dark,
+.work,
+.svc,
+.closing,
+.footer,
+.readout {
+  --bg: var(--void);
+  --bg-2: var(--charcoal);
+  --bg-3: var(--deep-charcoal);
+  --fg: var(--bone);
+  --fg-2: var(--fog);
+  --fg-3: var(--ash);
+  --hairline: rgba(214, 219, 222, 0.12);
+  --hairline-strong: rgba(214, 219, 222, 0.3);
+  --accent-word: var(--diamond);
+  --surface: rgba(214, 219, 222, 0.04);
+}
