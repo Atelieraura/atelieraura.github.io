@@ -1,6 +1,6 @@
 import { Component } from "react";
 
-import { BrandMark, Lockup, Wordmark, type LockupKind } from "../brand/geometry";
+import { BrandMark, Lockup, type LockupKind } from "../brand/geometry";
 
 export type LogoVariant = "mark" | LockupKind;
 
