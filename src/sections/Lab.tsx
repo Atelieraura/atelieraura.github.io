@@ -1,5 +1,3 @@
-import { createRef } from "react";
-
 import { Icon } from "../components/Icon";
 import { View } from "../components/View";
 import { TECHNIQUES } from "../content/copy";
