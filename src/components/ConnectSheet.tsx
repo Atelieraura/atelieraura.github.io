@@ -22,6 +22,7 @@ const CHANNELS: readonly Channel[] = [
   { icon: "github", title: "GitHub", note: "Our code, in the open", href: SITE.links.github },
   { icon: "film", title: "Phosphene", note: "Moving image reel", href: SITE.links.phosphene },
   { icon: "grid", title: "Portfolio", note: "Design and development", href: SITE.links.portfolio },
+  { icon: "play", title: "Theory Gambit", note: "A game theory book you can play", href: SITE.links.gambit },
 ];
 
 interface SheetProps {

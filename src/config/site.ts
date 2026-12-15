@@ -14,6 +14,7 @@ export const SITE = {
     github: "https://github.com/Atelieraura",
     phosphene: "https://hassanireza.github.io/phosphene/",
     portfolio: "https://hassanireza.github.io/portfolio",
+    gambit: "https://theorygambit.github.io/",
   },
 } as const;
 
