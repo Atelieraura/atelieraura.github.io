@@ -182,7 +182,7 @@ export const FAQS: readonly Faq[] = [
   },
   {
     q: "Where can I see your work?",
-    a: "Our moving image reel lives on Phosphene, and selected web design and development work lives in the Portfolio. Both are linked from this page and open in a new tab.",
+    a: "Our moving image reel lives on Phosphene, and selected web design and development work lives in the Portfolio. Our flagship, Theory Gambit, is a game theory book you can play. All three are linked from this page and open in a new tab.",
   },
   {
     q: "What formats do you deliver?",
@@ -208,7 +208,7 @@ export const CLOSING = {
 export const SISTERS = {
   eyebrow: "Selected work",
   heading: "See it moving, then see it built.",
-  body: "Two places to explore what the studio makes. Watch finished motion pieces, then browse the design and development work behind them.",
+  body: "Three places to explore what the studio makes. Watch finished motion pieces, browse the design and development work behind them, then play our flagship.",
   items: [
     {
       key: "phosphene",
@@ -223,6 +223,13 @@ export const SISTERS = {
       kind: "Design and development",
       body: "Selected websites, interfaces and creative coding projects, with the thinking behind each build.",
       cta: "Open the portfolio",
+    },
+    {
+      key: "gambit",
+      title: "Theory Gambit",
+      kind: "Flagship · A game theory book you can play",
+      body: "118 interactive games, one for every idea in the book. Learn each theory by feeling it, seeing it and proving it, right in your browser.",
+      cta: "Play Theory Gambit",
     },
   ],
 } as const;
