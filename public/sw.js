@@ -1,5 +1,5 @@
 /* Atelier Aura service worker: app shell caching with network first navigation. */
-const VERSION = "aura-v1";
+const VERSION = "aura-v2";
 const SHELL = ["/", "/favicon.svg", "/site.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -26,8 +26,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put("/", copy));
+          // Only cache good responses so a 404 page never replaces the cached home page.
+          if (res.ok && url.pathname === "/") {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put("/", copy));
+          }
           return res;
         })
         .catch(() => caches.match("/")),
