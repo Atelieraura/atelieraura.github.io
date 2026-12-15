@@ -6,7 +6,7 @@ import { SplitText } from "../components/SplitText";
 import { SITE } from "../config/site";
 import { SISTERS } from "../content/copy";
 
-/** Two large destinations: the moving image reel and the design portfolio. */
+/** Three large destinations: the moving image reel, the design portfolio and the flagship playable book. */
 export class Sisters extends Component {
   private visual(key: string) {
     if (key === "phosphene") {
@@ -19,6 +19,35 @@ export class Sisters extends Component {
           <path d="M112 66v28l24-14z" className="dest__play" />
           <path d="M20 138h200" className="dest__scrub" />
           <path d="M20 138h200" className="dest__scrub dest__scrub--fill" pathLength={1} />
+        </svg>
+      );
+    }
+    if (key === "gambit") {
+      return (
+        <svg viewBox="0 0 240 160" className="dest__svg dest__svg--gambit" aria-hidden="true">
+          <rect x="6" y="6" width="228" height="148" rx="10" className="dest__frame" />
+          <g className="gambit__cells">
+            <rect x="62" y="34" width="72" height="48" className="gambit__cell" />
+            <rect x="134" y="34" width="72" height="48" className="gambit__cell" />
+            <rect x="62" y="82" width="72" height="48" className="gambit__cell" />
+            <rect x="134" y="82" width="72" height="48" className="gambit__cell" />
+            <rect x="62" y="34" width="72" height="48" className="gambit__lit gambit__lit--1" />
+            <rect x="62" y="82" width="72" height="48" className="gambit__lit gambit__lit--2" />
+            <rect x="134" y="82" width="72" height="48" className="gambit__lit gambit__lit--3" />
+          </g>
+          <g className="gambit__pay">
+            <text x="98" y="62">3 · 3</text>
+            <text x="170" y="62">0 · 5</text>
+            <text x="98" y="110">5 · 0</text>
+            <text x="170" y="110">1 · 1</text>
+          </g>
+          <circle cx="170" cy="106" r="14" className="gambit__ring" />
+          <circle cx="170" cy="106" r="14" className="gambit__ring gambit__ring--2" />
+          <circle cx="46" cy="58" r="4.5" className="gambit__token gambit__token--row" />
+          <circle cx="98" cy="20" r="4.5" className="gambit__token gambit__token--col" />
+          <path d="M102 20h64" className="gambit__rail" />
+          <path d="M46 62v40" className="gambit__rail" />
+          <text x="134" y="146" className="gambit__label">equilibrium</text>
         </svg>
       );
     }
@@ -52,13 +81,18 @@ export class Sisters extends Component {
 
           <div className="dests__grid">
             {SISTERS.items.map((item, i) => {
-              const href = item.key === "phosphene" ? SITE.links.phosphene : SITE.links.portfolio;
+              const href =
+                item.key === "phosphene"
+                  ? SITE.links.phosphene
+                  : item.key === "gambit"
+                    ? SITE.links.gambit
+                    : SITE.links.portfolio;
               return (
                 <Link
                   href={href}
                   className={`dest dest--${item.key}`}
                   key={item.key}
-                  cursor={item.key === "phosphene" ? "play" : "open"}
+                  cursor={item.key === "phosphene" || item.key === "gambit" ? "play" : "open"}
                 >
                   <div className="dest__visual" data-reveal style={{ ["--d" as string]: `${i * 120}ms` }}>
                     {this.visual(item.key)}
