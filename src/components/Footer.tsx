@@ -82,6 +82,11 @@ export class Footer extends View<object, FooterState> {
                   <Icon name="grid" size={18} /> Portfolio
                 </Link>
               </li>
+              <li>
+                <Link href={SITE.links.gambit} className="footer__ext">
+                  <Icon name="play" size={18} /> Theory Gambit
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>
