@@ -8,6 +8,7 @@
 ## Work
 - [Phosphene, moving image reel](https://hassanireza.github.io/phosphene/)
 - [Portfolio, design and development](https://hassanireza.github.io/portfolio)
+- [Theory Gambit, a game theory book you can play](https://theorygambit.github.io/)
 
 ## Elsewhere
 - [LinkedIn](https://www.linkedin.com/company/atelieraura/)
