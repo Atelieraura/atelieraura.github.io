@@ -45,10 +45,11 @@ swap(
 swap(/<div id="root"><\/div>/, `<div id="root">${render()}</div>`);
 writeFileSync(join(dist, "index.html"), html);
 
-// 404: a small standalone page that does not load the app.
+// 404: a small standalone page that does not load the app. It also forwards the
+// legacy /AtelierAura/ path (a project-site style URL) to the home page.
 writeFileSync(
   join(dist, "404.html"),
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#E6E3DA"><title>Page not found | Atelier Aura</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>html{background:#E6E3DA;color:#08090B;font-family:system-ui,sans-serif}body{min-height:100svh;margin:0;display:grid;place-content:center;text-align:center;gap:1rem;padding:2rem}h1{font:italic 300 clamp(3rem,14vw,6rem)/1 Georgia,serif;margin:0;color:#4A6A84}a{color:#08090B;text-underline-offset:.3em}</style></head><body><h1>Lost frame.</h1><p>That page is not in the edit.</p><p><a href="/">Return to Atelier Aura</a></p></body></html>`,
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><script>if(/^\\/atelieraura\\/?(index\\.html)?$/i.test(location.pathname))location.replace("/"+location.search+location.hash)</script><meta name="theme-color" content="#E6E3DA"><title>Page not found | Atelier Aura</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>html{background:#E6E3DA;color:#08090B;font-family:system-ui,sans-serif}body{min-height:100svh;margin:0;display:grid;place-content:center;text-align:center;gap:1rem;padding:2rem}h1{font:italic 300 clamp(3rem,14vw,6rem)/1 Georgia,serif;margin:0;color:#4A6A84}a{color:#08090B;text-underline-offset:.3em}</style></head><body><h1>Lost frame.</h1><p>That page is not in the edit.</p><p><a href="/">Return to Atelier Aura</a></p></body></html>`,
 );
 
 const today = new Date().toISOString().slice(0, 10);
