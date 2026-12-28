@@ -42,6 +42,7 @@ export class Closing extends View {
           <div className="closing__actions" data-reveal>
             <Button href={SITE.links.linkedin} label={CLOSING.cta} icon="linkedin" cursor="open" />
             <Button href={SITE.links.instagram} label="Follow on Instagram" icon="instagram" variant="ghost" cursor="open" />
+            <Button href={SITE.links.x} label="Follow on X" icon="x" variant="ghost" cursor="open" />
           </div>
         </div>
       </section>
