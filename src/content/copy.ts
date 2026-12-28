@@ -194,7 +194,7 @@ export const FAQS: readonly Faq[] = [
   },
   {
     q: "How do we get started?",
-    a: "Send us a message on LinkedIn with a few lines about the project, the audience and where it will be shown. You can also follow the studio on Instagram at @atelieraurastudio. We reply with next steps and questions.",
+    a: "Send us a message on LinkedIn with a few lines about the project, the audience and where it will be shown. You can also follow the studio on Instagram and X at @atelierauralab. We reply with next steps and questions.",
   },
 ];
 
