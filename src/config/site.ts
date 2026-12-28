@@ -7,10 +7,11 @@ export const SITE = {
   url: "https://atelieraura.github.io",
   tagline: "Motion graphics and video studio",
   year: 2026,
-  instagramHandle: "@atelieraurastudio",
+  socialHandle: "@atelierauralab",
   links: {
     linkedin: "https://www.linkedin.com/company/atelieraura/",
-    instagram: "https://www.instagram.com/atelieraurastudio",
+    instagram: "https://www.instagram.com/atelierauralab",
+    x: "https://x.com/atelierauralab",
     github: "https://github.com/Atelieraura",
     phosphene: "https://hassanireza.github.io/phosphene/",
     portfolio: "https://hassanireza.github.io/portfolio",
