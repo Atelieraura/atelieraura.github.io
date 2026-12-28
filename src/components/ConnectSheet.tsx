@@ -18,7 +18,8 @@ interface Channel {
 
 const CHANNELS: readonly Channel[] = [
   { icon: "linkedin", title: "LinkedIn", note: "Message the studio", href: SITE.links.linkedin, primary: true },
-  { icon: "instagram", title: "Instagram", note: SITE.instagramHandle, href: SITE.links.instagram },
+  { icon: "instagram", title: "Instagram", note: SITE.socialHandle, href: SITE.links.instagram },
+  { icon: "x", title: "X", note: SITE.socialHandle, href: SITE.links.x },
   { icon: "github", title: "GitHub", note: "Our code, in the open", href: SITE.links.github },
   { icon: "film", title: "Phosphene", note: "Moving image reel", href: SITE.links.phosphene },
   { icon: "grid", title: "Portfolio", note: "Design and development", href: SITE.links.portfolio },
