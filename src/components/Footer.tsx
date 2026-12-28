@@ -68,6 +68,11 @@ export class Footer extends View<object, FooterState> {
                 </Link>
               </li>
               <li>
+                <Link href={SITE.links.x} className="footer__ext">
+                  <Icon name="x" size={18} /> X
+                </Link>
+              </li>
+              <li>
                 <Link href={SITE.links.github} className="footer__ext">
                   <Icon name="github" size={18} /> GitHub
                 </Link>
