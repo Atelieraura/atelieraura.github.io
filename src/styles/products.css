@@ -1,0 +1,45 @@
+/* ---------- Products, directly under the hero ---------- */
+.products {
+  background: var(--bg);
+  color: var(--fg);
+  padding-block: clamp(3.5rem, 9vw, 6rem);
+}
+.products__title {
+  font-size: clamp(2.4rem, 8vw, 4rem);
+  line-height: 1;
+  margin-bottom: 2.5rem;
+}
+.products__grid {
+  display: grid;
+  border-top: 1px solid var(--hairline-strong);
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-block: 2rem;
+}
+.tool + .tool {
+  border-top: 1px solid var(--hairline);
+}
+.tool__name {
+  font-size: 1.7rem;
+}
+.tool__text {
+  color: var(--fg-2);
+  max-width: 36ch;
+}
+.tool .btn {
+  margin-top: auto;
+}
+@media (min-width: 800px) {
+  .products__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tool + .tool {
+    border-top: 0;
+    border-left: 1px solid var(--hairline);
+    padding-left: 3rem;
+  }
+}
