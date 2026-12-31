@@ -12,6 +12,7 @@ interface NavItem {
 }
 
 const ITEMS: readonly NavItem[] = [
+  { href: "#products", label: "Products" },
   { href: "#work", label: "Work" },
   { href: "#craft", label: "Craft" },
   { href: "#process", label: "Process" },
