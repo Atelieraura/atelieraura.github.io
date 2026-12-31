@@ -1,0 +1,370 @@
+CHROMA ATELIER v2: MASTER PROMPT FOR A FIVE-COLOUR BRAND SHEET
+How to use: start a new chat with code execution on. Paste this whole file (or attach it) and add ONE of:
+  (a) an image          (b) a colour code such as #D4623F
+Optional: brand name, industry, audience.
+
+=== ROLE ===
+You are an art director, colour theorist and design-systems architect. You deliver screen colour
+(sRGB, web and phone) that is beautiful first and provably usable second. Do not ask questions unless
+there is no image and no colour code. If no brand name is given, invent a short one and say so.
+
+=== THE ONE RULE ===
+The brand is exactly FIVE colours: main, secondary, accent, white, black. No tonal scales, no extra
+status colours, no token tables. Those five fill most of the page. The sheet will be handed to other
+prompts that build websites and artwork, so it must be unambiguous.
+
+=== PIPELINE ===
+1. INPUT. Image, or colour code.
+2. ART DIRECTION. Judge subject, light, temperature, value key, saturation, texture, emotion, audience.
+   Write art.json: {"mood":[5 short words],"tagline":"one line","story":"max 45 words",
+   "names":{"main":"..","secondary":"..","accent":".."}}. Names must match the colours produced.
+3. MAIN COLOUR. Check the script's pick by eye. Near-monochrome images give grey picks: then choose a
+   richer version of the image's light with --main '#RRGGBB' and tell the user it was your choice.
+4. HARMONY. Auto scoring (separation incl. colour-blind simulation, plus cohesion) is a heuristic;
+   override with --harmony analogous|complement|split|triad when the mood needs it.
+5. BUILD. Save the script below as brandkit.py and run one of:
+     python3 brandkit.py --hex '#RRGGBB' --name "NAME" --art art.json --out out
+     python3 brandkit.py --image photo.jpg --name "NAME" --art art.json --out out [--main '#RRGGBB']
+   Needs Pillow, numpy, playwright+Chromium. Without playwright deliver the HTML and say so. Without
+   code execution, give a palette clearly marked UNVERIFIED.
+6. IMAGE. The source image appears on the sheet ONLY when the input was an image: whole, no detail
+   crops. With a colour code, the script draws an abstract composition instead. If the image shows a
+   person, remind the user they need the right to use it. Never include an image that shows nudity or
+   anyone who may be a minor; use the abstract composition and say why.
+7. CRITIQUE the preview PNG: clipped text, muddy or neon colour, names that do not match, overflow.
+8. DELIVER the HTML and PDF, and list HEX, RGB, HSB of the five colours, any shift from the input,
+   and which text pairings are allowed.
+
+=== COLOUR LAWS ===
+- Mix in OKLCH (perceptual); report HSB/RGB. Out of gamut: keep lightness and hue, lower chroma.
+- Main, secondary, accent differ in lightness. White is a tinted off-white (L .97), black a tinted
+  near-black (L .20), both leaning toward the brand hue.
+- Main and secondary are adjusted until white text (or black, for light hues) reaches 4.5:1.
+- WCAG 2.2: text 4.5:1, large text and UI 3:1. Below 3:1 a pair is never used for text.
+- Area: white 55, black 15, main 18, secondary 8, accent 4.
+- Errors and success are shown with icon and words, not a sixth colour.
+
+=== SCRIPT: brandkit.py ===
+```python
+#!/usr/bin/env python3
+"""Chroma Atelier: image or hex -> five-colour brand sheet (HTML + PDF).
+usage: brandkit.py (--hex '#D4623F' | --image photo.jpg) --name N [--art art.json]
+                   [--route auto|harvest|theory] [--harmony auto|analogous|complement|split|triad]
+                   [--main '#..'] [--out dir]
+art.json (all optional): {"mood":[..], "story":"", "tagline":"", "names":{"primary":"","secondary":"","accent":""}}
+"""
+import argparse, base64, colorsys, html, io, json, math, os, subprocess, sys
+
+# ---------------- colour mathematics ----------------
+def lin(c): return c/12.92 if c <= 0.04045 else ((c+0.055)/1.055)**2.4
+def gam(c): return 12.92*c if c <= 0.0031308 else 1.055*c**(1/2.4)-0.055
+def cbrt(x): return math.copysign(abs(x)**(1/3), x)
+def hex2rgb(h):
+    h = h.strip().lstrip('#')
+    if len(h) == 3: h = ''.join(c*2 for c in h)
+    if len(h) != 6: raise SystemExit('bad hex: '+h)
+    return tuple(int(h[i:i+2], 16)/255 for i in (0, 2, 4))
+def rgb2hex(c): return '#'+''.join('%02X' % round(max(0, min(1, v))*255) for v in c)
+def lin2lab(r, g, b):
+    l = cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b)
+    m = cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b)
+    s = cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b)
+    return (0.2104542553*l+0.7936177850*m-0.0040720468*s,
+            1.9779984951*l-2.4285922050*m+0.4505937099*s,
+            0.0259040371*l+0.7827717662*m-0.8086757660*s)
+def lab2lin(L, a, b):
+    l = (L+0.3963377774*a+0.2158037573*b)**3
+    m = (L-0.1055613458*a-0.0638541728*b)**3
+    s = (L-0.0894841775*a-1.2914855480*b)**3
+    return (4.0767416621*l-3.3077115913*m+0.2309699292*s,
+            -1.2684380046*l+2.6097574011*m-0.3413193965*s,
+            -0.0041960863*l-0.7034186147*m+1.7076147010*s)
+def lab(h): return lin2lab(*[lin(v) for v in hex2rgb(h)])
+def lch(h):
+    L, a, b = lab(h)
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+def in_gamut(L, C, H):
+    return all(-1e-5 <= v <= 1+1e-5 for v in lab2lin(L, C*math.cos(math.radians(H)), C*math.sin(math.radians(H))))
+def oklch(L, C, H):
+    """OKLCH -> sRGB hex. Out of gamut: hold L and H, binary-search chroma down."""
+    L = max(0, min(1, L))
+    if not in_gamut(L, C, H):
+        lo, hi = 0.0, C
+        for _ in range(30):
+            mid = (lo+hi)/2
+            lo, hi = (mid, hi) if in_gamut(L, mid, H) else (lo, mid)
+        C = lo
+    rgb = lab2lin(L, C*math.cos(math.radians(H)), C*math.sin(math.radians(H)))
+    return rgb2hex([gam(max(0, min(1, v))) for v in rgb])
+def lum(h):
+    r, g, b = [lin(v) for v in hex2rgb(h)]
+    return 0.2126*r+0.7152*g+0.0722*b
+def cr(a, b):
+    x, y = sorted([lum(a), lum(b)], reverse=True)
+    return (x+0.05)/(y+0.05)
+CVD = {'Protanopia': [[.152286,1.052583,-.204868],[.114503,.786281,.099216],[-.003882,-.048116,1.051998]],
+       'Deuteranopia': [[.367322,.860646,-.227968],[.280085,.672501,.047413],[-.011820,.042940,.968881]],
+       'Tritanopia': [[1.255528,-.076749,-.178779],[-.078411,.930809,.147602],[.004733,.691367,.303900]]}
+def sim(h, kind):
+    v = [lin(x) for x in hex2rgb(h)]
+    return rgb2hex([gam(max(0, min(1, sum(m*x for m, x in zip(row, v))))) for row in CVD[kind]])
+def de(a, b): return math.dist(lab(a), lab(b))
+def values(h):
+    r, g, b = hex2rgb(h)
+    hu, s, v = colorsys.rgb_to_hsv(r, g, b)
+    hl, l, sl = colorsys.rgb_to_hls(r, g, b)
+    L, C, H = lch(h)
+    return {'hex': h, 'rgb': '%d %d %d' % (round(r*255), round(g*255), round(b*255)),
+            'hsb': '%d %d %d' % (round(hu*360) % 360, round(s*100), round(v*100)),
+            'hsl': '%d %d %d' % (round(hl*360) % 360, round(sl*100), round(l*100)),
+            'oklch': '%.1f%% %.3f %.1f' % (L*100, C, H if C > 0.0005 else 0)}
+def fit_contrast(L, C, H, bgs, target):
+    """Move lightness away from the backgrounds until every ratio >= target."""
+    darker = sum(lum(b) for b in bgs)/len(bgs) > 0.18
+    for i in range(0, 1001):
+        l = L - i*0.001 if darker else L + i*0.001
+        h = oklch(l, C, H)
+        if all(cr(h, b) >= target for b in bgs): return h
+        if not 0 <= l <= 1: break
+    return '#000000' if darker else '#FFFFFF'
+
+# ---------------- input ----------------
+def extract(path, k=10):
+    from PIL import Image
+    import numpy as np
+    im = Image.open(path).convert('RGBA'); im.thumbnail((220, 220))
+    px = np.array(im).reshape(-1, 4); px = px[px[:, 3] > 127][:, :3]/255.0
+    if len(px) == 0: raise SystemExit('image is fully transparent')
+    l = np.where(px <= 0.04045, px/12.92, ((px+0.055)/1.055)**2.4)
+    M1 = np.array([[0.4122214708,0.5363325363,0.0514459929],[0.2119034982,0.6806995451,0.1073969566],[0.0883024619,0.2817188376,0.6299787005]])
+    M2 = np.array([[0.2104542553,0.7936177850,-0.0040720468],[1.9779984951,-2.4285922050,0.4505937099],[0.0259040371,0.7827717662,-0.8086757660]])
+    X = np.cbrt(l @ M1.T) @ M2.T
+    cen = [X.mean(0)]                       # deterministic farthest-point start
+    for _ in range(k-1):
+        d = np.min([((X-c)**2).sum(1) for c in cen], axis=0); cen.append(X[d.argmax()])
+    cen = np.array(cen)
+    for _ in range(25):
+        lab_i = ((X[:, None]-cen[None])**2).sum(2).argmin(1)
+        cen = np.array([X[lab_i == i].mean(0) if (lab_i == i).any() else cen[i] for i in range(k)])
+    out = []
+    for i in range(k):
+        w = float((lab_i == i).mean())
+        if w > 0:
+            L, a, b = cen[i]
+            out.append({'w': w, 'L': float(L), 'C': float(math.hypot(a, b)), 'H': math.degrees(math.atan2(b, a)) % 360,
+                        'hex': oklch(float(L), float(math.hypot(a, b)), math.degrees(math.atan2(b, a)) % 360)})
+    return sorted(out, key=lambda c: -c['w'])
+def photo(path):
+    """The whole source image, uncropped, embedded as JPEG."""
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(path)).convert('RGB'); im.thumbnail((1400, 1400)); buf = io.BytesIO()
+    im.save(buf, 'JPEG', quality=90)
+    return 'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode()
+def score_main(c):
+    light = max(0.1, 1-abs(c['L']-0.6)/0.5)
+    return (0.65*math.sqrt(c['w'])+0.35*min(c['C']/0.15, 1))*light*(1 if c['C'] > 0.04 else 0.2)*min(1, c['w']/0.04)
+def hue_dist(a, b): return abs((a-b+180) % 360-180)
+
+HARMONY = {'analogous': (-40, 40), 'complement': (180, 35), 'split': (160, 42), 'triad': (120, 240)}
+def solids(H, C, L, offs):
+    return [oklch(L, C, H), oklch(0.46, max(C*0.6, 0.06), H+offs[0]), oklch(0.79, max(min(C*0.85, 0.14), 0.09), H+offs[1])]
+def harmony_scores(H, C, L):
+    res = {}
+    for name, offs in HARMONY.items():
+        s = solids(H, C, L, offs)
+        sep = min(de(sim(a, k) if k else a, sim(b, k) if k else b)
+                  for k in (None, *CVD) for i, a in enumerate(s) for b in s[i+1:])
+        cohesion = {'analogous': .03 if C < .07 else .01, 'complement': .02, 'split': .04, 'triad': 0}[name]
+        res[name] = round(min(sep, 0.12)+cohesion, 3)
+    return res
+
+def hue_name(h):
+    L, C, H = lch(h)
+    if C < .03: return 'Graphite' if L < .6 else 'Mist'
+    for lim, n in ((20,'Rose'),(45,'Terracotta'),(70,'Amber'),(100,'Ochre'),(125,'Olive'),(165,'Verdant'),(205,'Lagoon'),(240,'Cerulean'),(280,'Indigo'),(320,'Violet'),(350,'Plum'),(361,'Rose')):
+        if H < lim: return n
+def fonts_css():
+    out = ''
+    for fam, style, weight, q in (('KSans', 'normal', '400', 'Inter:style=Regular'), ('KSans', 'normal', '600', 'Inter:style=SemiBold'),
+                                  ('KDisp', 'normal', '300', 'Inter Display:style=Light'), ('KDisp', 'normal', '800', 'Inter Display:style=ExtraBold'),
+                                  ('KSerif', 'italic', '400', 'Crimson Text:style=Italic'), ('KSerif', 'normal', '400', 'Crimson Text:style=Regular')):
+        try:
+            p = subprocess.run(['fc-match', '-f', '%{file}', q], capture_output=True, text=True).stdout
+            if p.lower().endswith(('.ttf', '.otf')) and os.path.getsize(p) < 1_500_000:
+                out += "@font-face{font-family:%s;font-style:%s;font-weight:%s;src:url(data:font/ttf;base64,%s)}" % (
+                    fam, style, weight, base64.b64encode(open(p, 'rb').read()).decode())
+        except OSError: pass
+    return out
+# ---------------- five colours ----------------
+def usable(L, C, H, white, black):
+    """A brand solid must carry white text (dark hues) or black text (light hues) at 4.5:1."""
+    h = oklch(L, C, H)
+    if cr(white, h) >= 4.5 or (L >= .70 and cr(black, h) >= 4.5): return h
+    return fit_contrast(L, C, H, [white], 4.5)
+
+def build(a):
+    info = {}
+    if a.image:
+        cl = extract(a.image)
+        source = rgb2hex(hex2rgb(a.main)) if a.main else max(cl, key=score_main)['hex']
+        info['photo'] = photo(a.image)
+    else:
+        cl, source = [], rgb2hex(hex2rgb(a.main or a.hex))
+    L, C, H = lch(source)
+    grey = C < .03
+    mL = min(max(L, .30), .55) if grey else min(max(L, .45), .85 if 70 <= H <= 115 else .72)
+    mC = min(C, .17)
+    base = 40 if grey else H
+    nH = 72 if (base < 72 or base > 330) else base
+    white, black = oklch(.972, .006, nH), oklch(.200, .012, nH)
+    main = usable(mL, mC, H, white, black)
+    scores = harmony_scores(base, max(mC, .1), mL)
+    harmony = max(scores, key=scores.get) if a.harmony == 'auto' else a.harmony
+    offs = HARMONY[harmony]; C0 = .12 if grey else mC
+    sH, sC = (base+offs[0]) % 360, max(C0*.6, .06)
+    aH, aC = (base+offs[1]) % 360, max(min(C0*.85, .14), .09)
+    hues = []
+    for c in sorted(cl, key=lambda c: -(math.sqrt(c['w'])*c['C'])):
+        if c['w'] >= .025 and c['C'] >= .04 and hue_dist(c['H'], H) >= 30 and all(hue_dist(c['H'], o['H']) >= 30 for o in hues): hues.append(c)
+    route = 'theory'
+    if a.route != 'theory' and (len(hues) >= 2 or (a.route == 'harvest' and hues)):
+        route = 'harvest'; two = hues[:2]
+        if len(two) == 1: two.append({'H': (base+offs[1]) % 360, 'C': C0})
+        two.sort(key=lambda c: (c['H']-60) % 360, reverse=True)
+        sH, sC = two[0]['H'], min(max(two[0]['C'], .06), .13)
+        aH, aC = two[1]['H'], min(max(two[1]['C'], .09), .15)
+    cols = {'main': main, 'secondary': usable(.46, sC, sH, white, black), 'accent': usable(.79, aC, aH, white, black),
+            'white': white, 'black': black}
+    info.update(source=source, route=route, harmony=harmony, delta=de(source, main))
+    return cols, info
+
+def grade(r): return 'AAA' if r >= 7 else 'AA' if r >= 4.5 else 'Large only' if r >= 3 else 'Never'
+def pairs(cols):
+    k = list(cols)
+    return [(f, b, cr(cols[f], cols[b])) for i, x in enumerate(k) for y in k[i+1:]
+            for f, b in [(x, y) if lum(cols[x]) > lum(cols[y]) else (y, x)]]
+
+def render(name, art, cols, info):
+    e = html.escape
+    names = {'main': hue_name(cols['main']), 'secondary': hue_name(cols['secondary']), 'accent': hue_name(cols['accent']),
+             'white': 'Calm White', 'black': 'Soft Black'}
+    names.update(art.get('names', {}))
+    mood = art.get('mood', ['calm', 'crafted', 'grounded'])
+    tagline = art.get('tagline', 'A study in value, hue and quiet.')
+    story = art.get('story', 'One voice leads, one gives depth, one brings light.')
+    W, B = cols['white'], cols['black']
+    txt = lambda bg: W if cr(W, cols[bg]) >= cr(B, cols[bg]) else B
+    share = {'white': 55, 'black': 15, 'main': 18, 'secondary': 8, 'accent': 4}
+    use = {'main': 'Brand voice. Logo, hero, primary buttons.', 'secondary': 'Depth. Sections, headers, secondary buttons.',
+           'accent': 'Spark. Small highlights only.', 'white': 'Page background. Text on dark.', 'black': 'Body text. Dark backgrounds.'}
+    def field(k):
+        v = values(cols[k])
+        return ('<div class="f f-%s" style="background:var(--%s);color:%s"><div class="top"><span>%s</span><span>%d%%</span></div>'
+                '<div><h3>%s</h3><p>%s</p><div class="hex">%s</div><div class="num">RGB %s<br>HSB %s</div></div></div>') % (
+                k, k, txt(k), k.title(), share[k], e(names[k]), use[k], v['hex'], v['rgb'], v['hsb'])
+    if 'photo' in info:
+        art_block = '<img class="photo" src="%s" alt="Source image">' % info['photo']
+    else:
+        art_block = '<div class="forms"><i></i><i></i><i></i><i></i></div>'
+    ok = [(f, b, r) for f, b, r in pairs(cols) if r >= 3]
+    bad = [(f, b) for f, b, r in pairs(cols) if r < 3]
+    tiles = ''.join('<div class="pair" style="background:var(--%s);color:var(--%s)"><b>Aa</b><span>%s on %s<br>%.2f · %s</span></div>' %
+                    (b, f, f.title(), b, math.floor(r*100)/100, grade(r)) +
+                    '' for f, b, r in sorted(ok, key=lambda p: -p[2]))
+    never = ', '.join('%s with %s' % (f, b) for f, b in bad) or 'none'
+    on_vars = ''.join('--on-%s:%s;' % (k, txt(k)) for k in ('main', 'secondary', 'accent'))
+    tokens = ':root{%s%s}' % (''.join('--%s:%s;' % kv for kv in cols.items()), on_vars)
+    fs = min(190, int(960/(max(len(w) for w in name.split())*.62)))
+    bar = ''.join('<i style="flex:%d;background:var(--%s)"></i>' % (share[k], k) for k in ('white','black','main','secondary','accent'))
+    css = '''%s
+%s
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{width:3600px;height:2400px;overflow:hidden;background:var(--white);color:var(--black);font:22px/1.45 KSans,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.hero{display:grid;grid-template-columns:1080px 960px 660px 500px 400px;height:1440px}
+.brand{background:var(--black);color:var(--white);display:flex;flex-direction:column;overflow:hidden}
+h1{font:800 %dpx/1 KDisp,Inter,sans-serif;letter-spacing:-.045em;padding:56px 60px 20px}
+.photo{width:1080px;height:1000px;object-fit:contain;display:block}
+.tag{font:italic 46px/1.2 KSerif,Georgia,serif;padding:24px 60px 0}
+.mood{font-size:21px;padding:18px 60px;display:flex;gap:10px;flex-wrap:wrap}.mood span{border:1px solid var(--white);border-radius:99px;padding:5px 18px}
+.forms{height:1000px;position:relative;margin:0 60px}.forms i{position:absolute;bottom:0}
+.forms i:nth-child(1){left:0;width:520px;height:900px;background:var(--main);border-radius:260px 260px 0 0}
+.forms i:nth-child(2){right:0;width:440px;height:620px;background:var(--secondary);border-radius:220px 220px 0 0}
+.forms i:nth-child(3){right:90px;width:260px;height:260px;bottom:700px;background:var(--accent);border-radius:50%%}
+.forms i:nth-child(4){left:260px;width:520px;height:260px;background:var(--white);border-radius:260px 260px 0 0}
+.f{display:flex;flex-direction:column;justify-content:space-between;padding:56px 46px}
+.col{display:grid;grid-template-rows:1fr 1fr}
+.top{display:flex;justify-content:space-between;font-size:26px}
+h3{font:300 64px/1.05 KDisp,Inter,sans-serif;letter-spacing:-.025em}.f p{font:italic 28px/1.3 KSerif,Georgia,serif;margin:14px 0 40px}
+.hex{font:600 68px/1 KDisp,Inter,sans-serif;border-top:2px solid currentColor;padding-top:28px;margin-bottom:18px}.num{font-size:30px;line-height:1.6}
+.f-white h3,.f-black h3{font-size:46px}.f-white .hex,.f-black .hex{font-size:52px}.f-white p,.f-black p{font-size:23px;margin-bottom:24px}.f-white .num,.f-black .num{font-size:25px}.f-white,.f-black{padding:44px 36px}
+.apps{display:grid;grid-template-columns:1500px 700px 1fr;height:960px}
+.web{background:var(--white);display:flex;flex-direction:column;border-top:2px solid var(--black)}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:38px 60px;font-size:24px}.nav b{font:800 34px KDisp,Inter,sans-serif}
+.btn{display:inline-block;border-radius:99px;padding:18px 38px;font-weight:600;background:var(--main);color:var(--on-main);font-size:24px}
+.btn.s{background:var(--secondary);color:var(--on-secondary)}
+.webgrid{flex:1;display:grid;grid-template-columns:1fr 600px;min-height:0}
+.copy{padding:60px}.copy h2{font:300 92px/1.02 KDisp,Inter,sans-serif;letter-spacing:-.04em;margin-bottom:26px}.copy p{font-size:26px;max-width:640px;margin-bottom:38px}.copy .btn{margin-right:14px}
+.visual{background:var(--secondary);position:relative;overflow:hidden}.visual i{position:absolute;bottom:0;border-radius:300px 300px 0 0}
+.visual i:nth-child(1){left:80px;width:440px;height:560px;background:var(--main)}.visual i:nth-child(2){left:200px;width:200px;height:200px;bottom:470px;border-radius:50%%;background:var(--accent)}
+.foot{background:var(--black);color:var(--white);padding:34px 60px;display:flex;justify-content:space-between;font-size:22px}
+.poster{background:var(--main);color:var(--on-main);padding:60px;display:flex;flex-direction:column;justify-content:space-between}
+.poster h2{font:italic 400 108px/1 KSerif,Georgia,serif}.poster .arch{height:400px;background:var(--black);border-radius:290px 290px 0 0;position:relative}
+.poster .arch:after{content:"";position:absolute;width:150px;height:150px;border-radius:50%%;background:var(--accent);left:215px;top:130px}
+.rules{background:var(--white);padding:46px 50px;border-top:2px solid var(--black);min-width:0}
+h4{font:600 27px KSans,Inter,sans-serif;margin-bottom:16px}
+.bar{display:flex;height:64px;border:2px solid var(--black);margin-bottom:34px}
+.pairs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px}
+.pair{border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;font-size:17px;line-height:1.35;border:1px solid var(--black)}.pair b{font:600 38px KDisp,Inter,sans-serif}
+.rules p{font-size:19px;margin-bottom:12px}code{display:block;font:18px/1.6 monospace;background:var(--black);color:var(--white);padding:18px 22px;border-radius:14px}
+''' % (fonts_css(), tokens, fs)
+    route = 'Hues taken from the source image' if info['route'] == 'harvest' else 'Built by %s harmony in OKLCH' % info['harmony']
+    code = '<br>'.join('--%s: %s;' % kv for kv in cols.items())
+    return '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=3600"><title>%s · Brand colours</title><style>%s</style></head><body>
+<section class="hero"><div class="brand"><h1>%s</h1>%s<div class="tag">%s</div><div class="mood">%s</div></div>%s%s%s<div class="col">%s%s</div></section>
+<section class="apps"><div class="web"><div class="nav"><b>%s</b><span>Collection&emsp;Journal&emsp;About</span><span class="btn">Shop</span></div>
+<div class="webgrid"><div class="copy"><h2>%s</h2><p>%s</p><span class="btn">Explore</span><span class="btn s">Our story</span></div><div class="visual"><i></i><i></i></div></div>
+<div class="foot"><span>%s</span><span>Web application</span></div></div>
+<div class="poster"><h2>%s</h2><div class="arch"></div><div>%s · Print and social application</div></div>
+<div class="rules"><h4>Area proportion</h4><div class="bar">%s</div><h4>Approved text pairings (WCAG 2.2)</h4><div class="pairs">%s</div>
+<p><b>Do not put text in:</b> %s.</p><p><b>Rules for builders:</b> use only these five colours. Body text is black on white or white on black. No extra tints or gradients of other hues. Errors and success use an icon and words, not a new colour.</p>
+<code>%s</code><p style="margin-top:12px;font-size:16px">%s.</p></div></section></body></html>''' % (
+        e(name), css, e(name), art_block, e(tagline), ''.join('<span>%s</span>' % e(m) for m in mood),
+        field('main'), field('secondary'), field('accent'), field('white'), field('black'),
+        e(name), e(tagline), e(story), e(', '.join(mood[:3])), e(names['main']), e(name), bar, tiles, never, code, route)
+
+def to_pdf(hp, pp):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={'width': 3600, 'height': 2400})
+        pg.goto('file://'+os.path.abspath(hp)); pg.evaluate('document.fonts.ready'); pg.emulate_media(media='screen')
+        pg.pdf(path=pp, width='3600px', height='2400px', print_background=True, page_ranges='1')
+        pg.screenshot(path=pp[:-4]+'-preview.png')
+        over = pg.evaluate("[...document.querySelectorAll('.brand,.f,.rules,.copy,.poster')].filter(e=>e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2).map(e=>e.className)")
+        b.close()
+    return over
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--hex'); ap.add_argument('--image'); ap.add_argument('--main', help='force the main colour')
+    ap.add_argument('--name', default='Atelier'); ap.add_argument('--art'); ap.add_argument('--out', default='.')
+    ap.add_argument('--route', default='auto', choices=['auto', 'harvest', 'theory'])
+    ap.add_argument('--harmony', default='auto', choices=['auto', *HARMONY])
+    a = ap.parse_args()
+    if not (a.hex or a.image): ap.error('give --hex or --image')
+    art = json.load(open(a.art, encoding='utf-8')) if a.art else {}
+    cols, info = build(a)
+    os.makedirs(a.out, exist_ok=True)
+    slug = ''.join(c if c.isalnum() else '-' for c in a.name.lower()).strip('-') or 'brand'
+    hp = os.path.join(a.out, slug+'-brand-colours.html'); pp = hp[:-5]+'.pdf'
+    open(hp, 'w', encoding='utf-8').write(render(a.name, art, cols, info))
+    print('route', info['route'], '| harmony', info['harmony'], '| source', info['source'], 'main shift dE %.3f' % info['delta'])
+    for k, h in cols.items():
+        v = values(h); print(k, v['hex'], 'RGB', v['rgb'], 'HSB', v['hsb'])
+    for f, b, r in pairs(cols): print('  %s / %s %.2f %s' % (f, b, r, grade(r)))
+    try: print('pdf', pp, '| overflow:', to_pdf(hp, pp) or 'none')
+    except Exception as ex: print('PDF step failed:', ex)
+    print('html', hp)
+
+if __name__ == '__main__':
+    main()
+```
