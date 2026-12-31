@@ -9,6 +9,7 @@ import { Hero } from "../sections/Hero";
 import { Lab } from "../sections/Lab";
 import { Manifesto } from "../sections/Manifesto";
 import { Process } from "../sections/Process";
+import { Products } from "../sections/Products";
 import { Sisters } from "../sections/Sisters";
 import { Work } from "../sections/Work";
 
@@ -18,6 +19,7 @@ export class HomePage extends Component {
       <>
         <Hero />
         <Marquee items={MARQUEE} className="marquee--hero" />
+        <Products />
         <Manifesto />
         <Work />
         <Craft />

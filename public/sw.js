@@ -1,5 +1,5 @@
 /* Atelier Aura service worker: app shell caching with network first navigation. */
-const VERSION = "aura-v2";
+const VERSION = "aura-v3";
 const SHELL = ["/", "/favicon.svg", "/site.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -20,6 +20,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Downloads always come from the network so an updated kit is never stale.
+  if (url.pathname.startsWith("/downloads/")) return;
 
   // Pages: network first so updates arrive, cache as the offline fallback.
   if (req.mode === "navigate") {
